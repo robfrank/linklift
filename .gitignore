@@ -641,6 +641,7 @@ dist
 .pnp.*
 # product-architect workspace state
 .worktrees/
+.claude/worktrees/
 .pa/
 .pa-session
 .pa-trunk

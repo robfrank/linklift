@@ -23,6 +23,11 @@ jobs:
       pull-requests: write
 
     steps:
+      # gh pr merge --delete-branch deletes the local branch too, so the
+      # workspace must be a git repository (base branch is enough).
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
       - name: Auto-merge Dependabot PR
         run: |
           PR_NUMBER="${{ github.event.pull_request.number }}"

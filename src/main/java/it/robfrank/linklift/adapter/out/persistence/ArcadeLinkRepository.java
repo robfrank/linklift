@@ -14,7 +14,6 @@ import it.robfrank.linklift.application.port.in.ListLinksQuery;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,7 +57,7 @@ public class ArcadeLinkRepository {
           link.url(),
           link.title(),
           link.description(),
-          link.extractedAt().truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
+          link.extractedAt().truncatedTo(ChronoUnit.SECONDS),
           link.contentType(),
           null, // fullText
           null, // summary
@@ -133,7 +132,7 @@ public class ArcadeLinkRepository {
           link.url(),
           link.title(),
           link.description(),
-          link.extractedAt().truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")),
+          link.extractedAt().truncatedTo(ChronoUnit.SECONDS),
           link.contentType(),
           null, // fullText
           null, // summary
@@ -155,7 +154,7 @@ public class ArcadeLinkRepository {
           """,
           userId,
           link.id(),
-          link.extractedAt().truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+          link.extractedAt().truncatedTo(ChronoUnit.SECONDS)
         );
 
         // Extract domain and create belongsToDomain edge
@@ -608,7 +607,7 @@ public class ArcadeLinkRepository {
           """,
           toUserId,
           linkId,
-          LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS).format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"))
+          LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)
         );
       });
     } catch (ArcadeDBException e) {

@@ -4,6 +4,8 @@ import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
 import io.javalin.router.JavalinDefaultRoutingApi;
 import it.robfrank.linklift.application.domain.exception.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Centralized error handling for the application.
@@ -11,6 +13,8 @@ import it.robfrank.linklift.application.domain.exception.*;
  * appropriate HTTP responses.
  */
 public class GlobalExceptionHandler {
+
+  private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
   /**
    * Register all exception handlers with the Javalin router.
@@ -122,6 +126,7 @@ public class GlobalExceptionHandler {
     );
 
     // Log the exception for internal debugging
+    logger.error("Content download failed for {} {}", ctx.method(), ctx.path(), exception);
     ctx.attribute("exception", exception);
   }
 
@@ -137,6 +142,7 @@ public class GlobalExceptionHandler {
     );
 
     // Log the full exception details for internal debugging
+    logger.error("Database operation failed for {} {}", ctx.method(), ctx.path(), exception);
     ctx.attribute("exception", exception);
   }
 
@@ -153,6 +159,7 @@ public class GlobalExceptionHandler {
     ctx.json(ErrorResponse.builder().status(status.getCode()).errorCode(exception.getErrorCode()).message(exception.getMessage()).path(ctx.path()).build());
 
     // Log the exception for internal debugging
+    logger.error("LinkLift request failed for {} {}", ctx.method(), ctx.path(), exception);
     ctx.attribute("exception", exception);
   }
 
@@ -168,6 +175,7 @@ public class GlobalExceptionHandler {
     );
 
     // Log the exception for internal debugging
+    logger.error("Unhandled exception for {} {}", ctx.method(), ctx.path(), exception);
     ctx.attribute("exception", exception);
   }
 }

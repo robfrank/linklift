@@ -4,13 +4,18 @@ on:
   pull_request_target:
     types:
       - labeled
-      - approved
+  pull_request_review:
+    types:
+      - submitted
 
 jobs:
   auto-merge:
     runs-on: ubuntu-latest
-    # Only run for Dependabot PRs that have the dependency_approved label
-    if: github.actor == 'dependabot[bot]' && contains(github.event.pull_request.labels.*.name, 'dependency_approved')
+    # The label and the approval are both applied by a maintainer, so check
+    # the PR author rather than github.actor (who is the maintainer).
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      contains(github.event.pull_request.labels.*.name, 'dependency_approved')
 
     permissions:
       # Required for merge operation
@@ -18,19 +23,17 @@ jobs:
       pull-requests: write
 
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
       - name: Auto-merge Dependabot PR
         run: |
           PR_NUMBER="${{ github.event.pull_request.number }}"
 
-          # Check if PR is approved
-          APPROVED=$(gh pr view $PR_NUMBER --json reviewDecision -q .reviewDecision)
+          # A submitted review may not be an approval, and the label may have
+          # been applied before the approval, so check the current decision.
+          APPROVED=$(gh pr view "$PR_NUMBER" --json reviewDecision -q .reviewDecision)
 
           if [ "$APPROVED" == "APPROVED" ]; then
             echo "PR #$PR_NUMBER is approved and has the dependency_approved label, merging automatically"
-            gh pr merge $PR_NUMBER --merge --delete-branch --body "Merged automatically by workflow [skip ci]"
+            gh pr merge "$PR_NUMBER" --merge --delete-branch --body "Merged automatically by workflow [skip ci]"
           else
             echo "PR #$PR_NUMBER is labeled but not approved yet, skipping auto-merge"
           fi

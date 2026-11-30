@@ -1,0 +1,23 @@
+id: url-only-add-link
+title: url only add link
+priority: medium
+maturity: intent
+baseline: 565464e613b96267e9ad1a7726bb5448f3c4d194
+footprint:
+  assumes: []
+  changes: []
+dev_rules: []
+project_standards: []
+pins:
+  harness: opencode
+  intent: v1
+  size_guard: v2
+  single_source: v1
+  headroom: v1
+  touched: v1
+  authoring: v1
+  author_dispatch: v1
+  probe_kits: v1
+  premises: v2
+facts: v1
+premises: required

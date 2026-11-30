@@ -1,0 +1,28 @@
+- id: ENV-001
+  claim: The LinkCreatedEvent subscriber and DownloadContentService.refreshContent both call downloadContentAsync, so a write-back placed inside that method would also fire on refresh.
+  kind: repo
+  status: probe
+  runs: auto
+  probe: probes/ENV-001.sh
+  cited_by: [RQ-UOAL-001]
+- id: ENV-002
+  claim: ArcadeLinkRepository.updateLink persists title and description, so the write-back can reuse UpdateLinkPort.updateLink without new persistence code.
+  kind: repo
+  status: probe
+  runs: auto
+  probe: probes/ENV-002.sh
+  cited_by: [RQ-UOAL-001]
+- id: ENV-003
+  claim: No existing webapp test imports or renders the AddLink form component, so its tests are new files.
+  kind: repo
+  status: probe
+  runs: auto
+  probe: probes/ENV-003.sh
+  cited_by: [RQ-561, RQ-562]
+- id: ENV-004
+  claim: NewLinkController.LinkRequest and NewLinkCommand both carry title and description, and CreateLinkDTO carries title and description through Omit<Link,...>.
+  kind: repo
+  status: probe
+  runs: auto
+  probe: probes/ENV-004.sh
+  cited_by: [RQ-030, RQ-562]

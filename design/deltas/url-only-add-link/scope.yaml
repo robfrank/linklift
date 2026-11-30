@@ -1,0 +1,305 @@
+version: 1
+items:
+  O1:
+    status: answered
+    kind: outcome
+    text: A person adding a link enters only the URL.
+    flagged: []
+    routes:
+    - id: O1.1
+      text: 'changes baseline RQ-030: PUT /api/v1/link accepts {url} only and a new Link starts with null
+        title/description instead of copying supplied values (NewLinkController.LinkRequest at line 34,
+        NewLinkCommand, NewLinkService lines 53-64) — a body that still carries title/description no longer
+        stores them on the Link'
+      note: 'Backward compatibility: any client sending the old {url,title,description} shape silently
+        loses those values; cheap, inside the item.'
+      default: covered
+      reason: ''
+      decision: covered
+      by: as_proposed
+      needs_decision: true
+    - id: O1.2
+      text: 'changes baseline RQ-561: the /add form shows only the URL field — the Title and Description
+        TextFields in AddLink.tsx lines 89-115 and the helper sentence that mentions them (''provide a
+        descriptive title and description'', line 71) are removed; the URL-required and absolute-URL checks
+        stay'
+      note: Removes user-facing inputs; the accepted decision explicitly rejects asking for title/description.
+      default: covered
+      reason: ''
+      decision: covered
+      by: as_proposed
+      needs_decision: true
+    - id: O1.3
+      text: 'changes baseline RQ-562: a valid submission sends {url} only — FormData in AddLink.tsx (lines
+        4-21), AddLinkPage.handleSubmit (line 20) and CreateLinkDTO (webapp/src/domain/models/Link.ts
+        line 14, currently Omit<Link,''id''|''readStatus''|''archived''|''favorited''>, which still carries
+        title/description) no longer carry title or description'
+      note: Narrows several TypeScript call sites; low cost, required by the item's 'sends {url}' wording.
+      default: covered
+      reason: ''
+      decision: covered
+      by: as_proposed
+      needs_decision: true
+    - id: O1.4
+      text: 'Validation and error paths stay as they are: required/absolute-URL checks (RQ-031, RQ-032,
+        RQ-561), duplicate 409 and notification order (RQ-033, RQ-564) and the 1500 ms navigate on success
+        (RQ-563) are unchanged — only the two removed fields differ'
+      note: No new behaviour; keeps the form's error contract while fields are removed.
+      default: covered
+      reason: ''
+      decision: covered
+      by: as_proposed
+  O2:
+    status: answered
+    kind: outcome
+    text: 'After the existing background download, the Link holds the page''s title (metadata or `<title>`)
+      and a short description: the extracted meta description, or the first ~200 characters of extracted
+      main text when no meta description exists.'
+    flagged: []
+    routes:
+    - id: O2.1
+      text: Title written back onto the Link from the already-extracted RQ-054 chain (og:title, else twitter:title,
+        else article:title, else <title>), after a successful download; when extraction fails the RQ-054
+        pipeline step 4 logs and continues, so Link.title stays null and graph/QA fall back to the URL
+        (RQ-045, AskQuestionService line 77)
+      note: Reuses extractedTitle already produced by the pipeline (DownloadContentService lines 108,
+        130); no new extraction.
+      default: covered
+      reason: ''
+      decision: covered
+      by: as_proposed
+    - id: O2.2
+      text: Description written back from the RQ-054 meta-description chain (og:description, else twitter:description,
+        else meta[name=description]), else the first ~200 characters of extracted main text (textContent
+        already held at DownloadContentService lines 112-119); the ~200-character cap is a stated narrowing
+        condition and RQ-055's 500-character summary is NOT the source (D3)
+      note: Fallback reuses text already in hand; the explicit ~200-character limit is the only new constant.
+      default: covered
+      reason: ''
+      decision: covered
+      by: as_proposed
+    - id: O2.3
+      text: 'Content keeps its shape and its own copies: extractedTitle, extractedDescription and summary
+        remain on the Content record (RQ-053, RQ-054, RQ-055, RQ-064) unchanged — the write-back copies
+        the values onto the Link, it does not add fields or change the RQ-063/RQ-064 JSON shapes (no schema
+        change, out of scope)'
+      note: Distinguishes the new Link write-back from the untouched Content metadata; avoids an accidental
+        Content-shape change.
+      default: covered
+      reason: ''
+      decision: covered
+      by: as_proposed
+    - id: O2.4
+      text: 'Where the write-back lands: either extend the existing step-5 in-memory update (DownloadContentService
+        lines 137-156, which calls UpdateLinkPort.updateLink — the port already writes title and description
+        — but only runs when extracted URLs are non-empty and currently copies the OLD title/description),
+        or add a separate update after saveContent/ContentDownloadCompletedEvent (step 7), so that a page
+        with no linksTo edges still gets its metadata'
+      note: 'Real behaviour fork: folding into step 5 silently skips metadata for pages with no extracted
+        anchor URLs (RQ-056).'
+      default: covered
+      reason: ''
+      decision: covered
+      by: as_proposed
+      needs_decision: true
+    - id: O2.5
+      text: 'Write-back timing: the update happens on the background download''s completion threads (NF-004),
+        after a successful download, never before the 201 — the LinkCreatedEvent still starts the download
+        before the response (RQ-034, RQ-030)'
+      note: Baseline async ordering already provides this; no change to RQ-034 needed.
+      default: covered
+      reason: ''
+      decision: covered
+      by: as_proposed
+    - id: O2.6
+      text: 'A failed download writes nothing back: RQ-058 path (handleDownloadFailure, lines 259-276)
+        still publishes ContentDownloadFailedEvent and saves a FAILED Content record; Link.title/description
+        stay null and list/graph/QA continue to show the URL'
+      note: No new failure handling; keeps the RQ-058 contract intact.
+      default: covered
+      reason: ''
+      decision: covered
+      by: as_proposed
+    - id: O2.7
+      text: 'excluded: regenerate or overwrite title/description on content refresh (RQ-060) — a write-back
+        placed in the shared DownloadContentService pipeline would also fire for refreshContent, but the
+        intent lists ''regenerating metadata on refresh'' as out of scope'
+      note: ''
+      default: excluded
+      reason: Out of scope; refresh must not change stored metadata, so the write-back must be scoped
+        to the initial add download.
+      decision: excluded
+      by: as_proposed
+      needs_decision: true
+    - id: O2.8
+      text: 'excluded: change the RQ-054 extraction chain or use RQ-055''s 500-character summary as the
+        Link description — RQ-054 and RQ-055 are relied on unchanged (D2 footprint, D3 decision)'
+      note: ''
+      default: excluded
+      reason: D3 rejected the 500-character summary and the empty description; extraction rules stay as
+        built.
+      decision: excluded
+      by: as_proposed
+      needs_decision: true
+  O3:
+    status: answered
+    kind: outcome
+    text: '`PUT /api/v1/link` still answers 201 before extraction finishes. Done means: `/add` has only
+      a URL field and sends `{url}`; a successful download updates the stored Link''s title/description;
+      a page without a meta description gets the ~200-character fallback; list, graph and QA behaviour
+      is unchanged.'
+    flagged: []
+    routes:
+    - id: O3.1
+      text: '201-before-extraction ordering stays: PUT /api/v1/link still answers 201 with {link, status:''Link
+        received''} and LinkCreatedEvent still starts the download before the response is sent (RQ-030,
+        RQ-034)'
+      note: Already carried by baseline; preserved by the asynchronous pipeline.
+      default: covered
+      reason: ''
+      decision: covered
+      by: as_proposed
+    - id: O3.2
+      text: '''list, graph and QA behaviour unchanged'' — one datum (the link''s displayed title/description)
+        surfaced in every place: list cards show link.title and link.description (webapp LinkList.tsx
+        lines 170, 186) from the Link JSON fields (RQ-063, RQ-035-RQ-039, ArcadeLinkRepository list projection),
+        graph labels show title or fallback URL (RQ-045, ArcadeLinkRepository line 725), QA sources show
+        title or fallback URL (AskQuestionService line 77, AnswerSource.title, RQ-080-RQ-083); the field
+        shapes and fallback rules stay, only their stored values change from URL copies to extracted text'
+      note: Surfacing all display sites in one route lets a contradiction be settled once rather than
+        per field.
+      default: covered
+      reason: ''
+      decision: covered
+      by: as_proposed
+    - id: O3.3
+      text: 'No automatic UI refresh after add (D4): addLink does not reload the list (linkSlice.ts line
+        52 is already commented out) and HomePage fetches once on its mount/effect dependencies (HomePage.tsx
+        useEffect at line 59), with the RQ-563 delayed navigate unchanged — the user reloads to see the
+        extracted metadata'
+      note: Baseline already has no post-add reload; no new request or polling is added.
+      default: covered
+      reason: ''
+      decision: covered
+      by: as_proposed
+    - id: O3.4
+      text: 'excluded: synchronous extraction before the 201 so the response itself carries the title/description
+        — an alternative the async pipeline (RQ-034, NF-004) opens but the intent rules out'
+      note: ''
+      default: excluded
+      reason: Explicitly out of scope; would delay the 201 past extraction and break RQ-030/RQ-034.
+      decision: excluded
+      by: as_proposed
+      needs_decision: true
+    - id: O3.5
+      text: 'excluded: a one-shot delayed refresh or polling after add so the new metadata appears without
+        a reload — a UI alternative the store''s commented-out fetchLinks (linkSlice.ts line 52) leaves
+        open'
+      note: ''
+      default: excluded
+      reason: D4 rejected both a delayed refresh and polling; adds traffic and UI state, the user reloads
+        instead.
+      decision: excluded
+      by: as_proposed
+      needs_decision: true
+  D1:
+    status: closed
+    kind: decision
+    text: 'The Add Link form takes only a URL; LinkLift extracts the title and short description from
+      the content — asking for title and description rejected: those fields are left blank or filled with
+      the URL in practice · stated'
+    flagged: []
+    routes: []
+  D2:
+    status: closed
+    kind: decision
+    text: 'Footprint as proposed: modify RQ-030/RQ-561/RQ-562, add RQ-502, rely on RQ-034/RQ-041/RQ-050/RQ-053/RQ-054/RQ-063/RQ-064,
+      remove none — a wider footprint rejected: the listed behaviours stay as they are · accepted'
+    flagged: []
+    routes: []
+  D3:
+    status: closed
+    kind: decision
+    text: 'Description is the extracted meta description, else the first ~200 characters of extracted
+      main text — RQ-055''s 500-character summary and an empty description rejected: the fallback reuses
+      already-extracted text and stays short · accepted'
+    flagged: []
+    routes: []
+  D4:
+    status: closed
+    kind: decision
+    text: 'No automatic UI refresh after add; the user reloads — a one-shot delayed refresh and polling
+      rejected: `addLink` does not reload the list and `HomePage` fetches once on mount · accepted'
+    flagged: []
+    routes: []
+  D5:
+    status: closed
+    kind: decision
+    text: 'Light lane — full lane rejected: one behaviour, three modified and one added requirement ·
+      accepted'
+    flagged: []
+    routes: []
+  D6:
+    status: closed
+    kind: decision
+    text: 'Developer rules `java-developer` and `typescript-developer`, standards `CLAUDE.md` and `webapp/CLAUDE.md`
+      — no rules or standards rejected: no readiness lens or shared conventions · accepted'
+    flagged: []
+    routes: []
+  D7:
+    status: closed
+    kind: decision
+    text: 'Model pin `opencode/hy4-flash-free` — no model rejected: candidates returned none and `open`
+      requires a pin · accepted'
+    flagged: []
+    routes: []
+  C1:
+    status: answered
+    kind: constraint
+    text: No new dependency or service — the text is already extracted by RQ-054 and the fallback uses
+      main text already held.
+    flagged: []
+    routes:
+    - id: C1.1
+      text: 'No new dependency or service: the title/description fallback reuses main text already extracted
+        and held by the pipeline (metadata.textContent()/downloadedContent.textContent() at DownloadContentService
+        lines 112-119, RQ-054 text, RQ-055 summary input) and the write-back uses the existing UpdateLinkPort/SaveLinkPort
+        — no new HTTP fetch, no new Ollama/embedding call and no newly introduced service beyond the declared
+        rules'
+      note: Keeps the footprint to RQ-030/561/562 plus RQ-502; anything calling out again would add traffic
+        and a new dependency.
+      default: covered
+      reason: ''
+      decision: covered
+      by: as_proposed
+  C2:
+    status: answered
+    kind: constraint
+    text: 'Every changed production file arrives with tests: Javalin-level endpoint test, a focused write-back
+      test, and React Testing Library with MSW for the form.'
+    flagged:
+    - every
+    routes:
+    - id: C2.1
+      text: '''Every changed production file arrives with tests'' — one datum, the changed production
+        files, all listed here with their test mapping: backend NewLinkController.java (loopback/Javalin
+        endpoint test, as NewLinkControllerTest.java already does via LoopbackJavalin), backend NewLinkService.java
+        + NewLinkCommand.java (command no longer carries title/description), backend DownloadContentService.java
+        (focused write-back test, as DownloadContentServiceTest.java already exists), webapp AddLink.tsx
+        and AddLinkPage.tsx, webapp linkSlice.ts, webapp domain/models/Link.ts (CreateLinkDTO), webapp
+        ApiLinkRepository.ts and AddLinkUseCase.ts (React Testing Library with MSW for the form); baseline
+        test conventions (LoopbackJavalin, ArcadeDbTestBase, RTL+MSW) already support all three named
+        test kinds'
+      note: Enumerating the files inside one route keeps the test contract single and lets a missed file
+        surface at once.
+      default: covered
+      reason: ''
+      decision: covered
+      by: as_proposed
+  C3:
+    status: closed
+    kind: constraint
+    text: Gates are the declared developer rules.
+    flagged: []
+    routes: []
+pm_questions: []

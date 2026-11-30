@@ -1,0 +1,4 @@
+# probe ENV-004 · 2026-11-30T19:41:15Z · exit 0 · runs auto · sha 82aa9d890251
+webapp/src/domain/models/Link.ts:14:export type CreateLinkDTO = Omit<Link, "id" | "readStatus" | "archived" | "favorited">;
+src/main/java/it/robfrank/linklift/application/port/in/NewLinkCommand.java:6:public record NewLinkCommand(@NonNull String url, @Nullable String title, @Nullable String description, @Nullable String userId) {
+src/main/java/it/robfrank/linklift/adapter/in/web/NewLinkController.java:34:  public record LinkRequest(String url, String title, String description) {}

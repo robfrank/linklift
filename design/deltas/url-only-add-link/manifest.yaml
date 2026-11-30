@@ -1,13 +1,39 @@
 id: url-only-add-link
-title: url only add link
+title: URL-only add link with extracted metadata
 priority: medium
-maturity: intent
+maturity: draft
 baseline: 565464e613b96267e9ad1a7726bb5448f3c4d194
+lane: light
 footprint:
-  assumes: []
-  changes: []
-dev_rules: []
-project_standards: []
+  assumes:
+  - RQ-031
+  - RQ-032
+  - RQ-033
+  - RQ-034
+  - RQ-041
+  - RQ-050
+  - RQ-053
+  - RQ-054
+  - RQ-055
+  - RQ-058
+  - RQ-060
+  - RQ-063
+  - RQ-064
+  changes:
+  - id: RQ-030
+    op: modify
+  - id: RQ-UOAL-001
+    op: add
+  - id: RQ-UOAL-002
+    op: add
+  - id: RQ-UOAL-003
+    op: add
+dev_rules:
+- java-developer
+- typescript-developer
+project_standards:
+- CLAUDE.md
+- webapp/CLAUDE.md
 pins:
   harness: opencode
   intent: v1
@@ -21,3 +47,19 @@ pins:
   premises: v2
 facts: v1
 premises: required
+surface:
+- processLink
+- newLink
+- downloadContentInternal
+- writeBackMetadata
+- processLink_shouldReturn201_whenLinkIsValid
+- CreateLinkDTO
+- validateForm
+- handleSubmit
+authoring:
+  mode: fresh
+  question_rounds: 0
+  dispatch:
+    verified: true
+    model: opencode/hy4-flash-free#default
+    label: author delta

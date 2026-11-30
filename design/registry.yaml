@@ -1,2 +1,11 @@
-generated_against: bd132baaaa2f87955f40b9c30a2829a92d8650a6
-deltas: []
+generated_against: 1957e45442f1f5524893a753f40f1b15da7c2260
+deltas:
+- id: url-only-add-link
+  title: URL-only add link with extracted metadata
+  priority: medium
+  maturity: draft
+  baseline: 565464e613b96267e9ad1a7726bb5448f3c4d194
+  flag: clean
+  intersecting:
+    assumes: []
+    changes: []

@@ -652,3 +652,5 @@ design/.regold-queue
 design/.applying.d/
 **/design/.applying.d/
 .gate/
+# product-architect workspace state
+.opencode/agent/pa-*.md

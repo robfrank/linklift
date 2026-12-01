@@ -1,4 +1,4 @@
-generated_against: 1957e45442f1f5524893a753f40f1b15da7c2260
+generated_against: 5c95868dfd125ad344853689c5dde708d518f64c
 deltas:
 - id: url-only-add-link
   title: URL-only add link with extracted metadata

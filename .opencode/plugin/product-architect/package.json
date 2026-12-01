@@ -1,0 +1,7 @@
+{
+  "name": "product-architect-opencode-plugin-bootstrap",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "main": "server.ts"
+}

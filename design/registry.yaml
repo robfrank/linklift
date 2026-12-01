@@ -1,9 +1,9 @@
-generated_against: 5d376c635d60c4b5278bda9ad0dd2bc51052bc05
+generated_against: e972a7a02fde076d04ef52958c98c44f032722d2
 deltas:
 - id: url-only-add-link
   title: URL-only add link with extracted metadata
   priority: medium
-  maturity: golden
+  maturity: applying
   baseline: 565464e613b96267e9ad1a7726bb5448f3c4d194
   flag: clean
   intersecting:

@@ -1,7 +1,7 @@
 id: url-only-add-link
 title: URL-only add link with extracted metadata
 priority: medium
-maturity: golden
+maturity: applying
 review:
   rounds: 4
   lane: full
@@ -292,3 +292,7 @@ authoring:
     verified: true
     model: opencode/hy4-flash-free#default
     label: author delta
+effort:
+  started: 2026-12-01T23:09:39+00:00
+  pre_impl: e972a7a02fde076d04ef52958c98c44f032722d2
+branch: feature/url-only-add-link

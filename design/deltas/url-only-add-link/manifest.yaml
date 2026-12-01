@@ -2,6 +2,19 @@ id: url-only-add-link
 title: URL-only add link with extracted metadata
 priority: medium
 maturity: applying
+applying:
+  date: '2026-12-02'
+  rounds: 1
+  closed_at: '2026-12-01T23:11:37Z'
+  apply_review_path: unchanged-since-golden
+  review_record:
+    findings: {}
+    intent_findings: []
+    intent:
+      top: 0df80641b87edabf
+      amendments: 0
+      amendments_sha: e3b0c44298fc1c14
+  sha: 014d369be70c7ec4
 review:
   rounds: 4
   lane: full

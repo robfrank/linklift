@@ -3,7 +3,7 @@ deltas:
 - id: url-only-add-link
   title: URL-only add link with extracted metadata
   priority: medium
-  maturity: draft
+  maturity: golden
   baseline: 565464e613b96267e9ad1a7726bb5448f3c4d194
   flag: clean
   intersecting:

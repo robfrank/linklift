@@ -1,9 +1,238 @@
 id: url-only-add-link
 title: URL-only add link with extracted metadata
 priority: medium
-maturity: draft
+maturity: golden
+review:
+  rounds: 4
+  lane: full
+  verdict: golden-ready
+  date: '2026-12-01'
+  timing:
+    total_elapsed_s: 88131.6
+    total_tokens: 34256430
+    rounds:
+    - n: 1
+      kind: round-1
+      elapsed_s: 238.5
+      tokens: null
+      tokens_source: opencode-db
+      subagent_tokens:
+        cache_creation: 0
+        cache_read: 1731840
+        cost: 0.0
+        dispatches: 1
+        input: 132663
+        labels:
+        - round 1 review
+        measured: 1
+        messages: 0
+        models:
+        - opencode/hy4-flash-free#default
+        output: 39655
+        partial: 0
+        total: 1904158
+        unpriceable: {}
+      main_tokens:
+        cache_creation: 0
+        cache_read: 1374976
+        cost: 0.0
+        input: 3786
+        messages: 4
+        models:
+        - opencode/hy4-flash-free
+        output: 333
+        reasoning: 61
+        total: 1379095
+      findings: 5
+      blockers: 3
+      introduced_by_fix: 0
+      subagents: []
+    - n: 2
+      kind: verify-wave
+      elapsed_s: 210.3
+      tokens: null
+      tokens_source: opencode-db
+      subagent_tokens:
+        cache_creation: 0
+        cache_read: 9994496
+        cost: 0.0
+        dispatches: 3
+        input: 382992
+        labels:
+        - coverage audit
+        - fix round 1 findings
+        - verify fixes
+        measured: 3
+        messages: 0
+        models:
+        - opencode/hy4-flash-free#default
+        output: 113618
+        partial: 0
+        total: 10491106
+        unpriceable: {}
+      main_tokens:
+        cache_creation: 0
+        cache_read: 6105088
+        cost: 0.0
+        input: 483583
+        messages: 16
+        models:
+        - opencode/hy4-flash-free
+        output: 2212
+        reasoning: 661
+        total: 6590883
+      findings: 3
+      blockers: 2
+      introduced_by_fix: 0
+      subagents: []
+    - n: 3
+      kind: fix-verification-final
+      elapsed_s: 159.2
+      tokens: null
+      tokens_source: opencode-db
+      subagent_tokens:
+        cache_creation: 0
+        cache_read: 4436992
+        cost: 0.0
+        dispatches: 2
+        input: 196662
+        labels:
+        - confirm round 3
+        - fix round 2 blockers
+        measured: 2
+        messages: 0
+        models:
+        - opencode/hy4-flash-free#default
+        output: 63680
+        partial: 0
+        total: 4697334
+        unpriceable: {}
+      main_tokens:
+        cache_creation: 0
+        cache_read: 2878336
+        cost: 0.0
+        input: 5215
+        messages: 7
+        models:
+        - opencode/hy4-flash-free
+        output: 951
+        reasoning: 399
+        total: 2884502
+      findings: 1
+      blockers: 1
+      introduced_by_fix: 1
+      subagents: []
+    - n: 4
+      kind: verify-wave
+      elapsed_s: 196.8
+      tokens: null
+      tokens_source: opencode-db
+      subagent_tokens:
+        cache_creation: 0
+        cache_read: 2690304
+        cost: 0.0
+        dispatches: 3
+        input: 184341
+        labels:
+        - fix round 3 finding
+        - round 4 audit
+        - round 4 verify
+        measured: 3
+        messages: 0
+        models:
+        - opencode/hy4-flash-free#default
+        output: 40509
+        partial: 0
+        total: 2915154
+        unpriceable: {}
+      main_tokens:
+        cache_creation: 0
+        cache_read: 3387904
+        cost: 0.0
+        input: 5454
+        messages: 8
+        models:
+        - opencode/hy4-flash-free
+        output: 840
+        reasoning: 110
+        total: 3394198
+      findings: 2
+      blockers: 0
+      introduced_by_fix: 0
+      subagents: []
+  resolutions:
+    R1-1:
+      outcome: fixed
+      reason: Narrowed ENV-003 to the literal-import claim its probe checks and named the existing App.test.js
+        /add rendering test and its blast radius in test-seams.
+      round: 1
+    R1-2:
+      outcome: fixed
+      reason: 'RQ-561/RQ-562 live in the webapp design root so this delta''s footprint cannot modify them
+        (design-lint: no baseline id); stated the authoritative URL-only override in requirements.md and
+        specifications.md#error-timing and aligned the checklist/test maps.'
+      round: 1
+    R1-3:
+      outcome: fixed
+      reason: 'Extended T-O2-2 with case (c): blank metadata textContent against downloaded text, asserting
+        the first [[F-UOAL-desc-fallback-chars]] chars of the downloaded text, and named that case in
+        RQ-UOAL-001''s Falsifier.'
+      round: 1
+    R1-4:
+      outcome: fixed
+      reason: 'Reworded T-O3-2 and O3.2: list cards render the stored fields verbatim with no fallback
+        selector, while graph and QA keep their title-or-URL fallback; only values change.'
+      round: 1
+    R1-5:
+      outcome: fixed
+      reason: T-C2-1/C2.1 now say Link.ts is a type-only CreateLinkDTO narrowing with no runtime lines,
+        gated by T-O1-3's body assertion rather than a coverage line; test-impact.md already marks it
+        not-affected.
+      round: 1
+    R2-1:
+      outcome: fixed
+      reason: Footprint cannot cross into webapp/design (lint confirms modify of RQ-561/RQ-562 names no
+        baseline id); replaced the prose-only authority claim with the concrete companion modify on webapp
+        RQ-561/RQ-562, kept RQ-UOAL-002/003 as the in-delta carriers, and marked those ids as replacement
+        text for that companion change.
+      round: 2
+    R2A-1:
+      outcome: fixed
+      reason: 'Named the deserialization contract and gated it: LinkRequest keeps its title/description
+        components (no mapper override in repo) so the extra-field body still deserializes to 201, while
+        the command is built from url alone; cited in RQ-030, specifications.md#url-only-flow and T-O1-1.
+        The code mutation that turns T-O1-1 red is narrowing LinkRequest to url only (JavalinJackson then
+        rejects the extra fields).'
+      round: 2
+    R2A-2:
+      known_clarification: true
+      outcome: deferred
+      reason: 'known clarification: from round 2 only blockers go to the fixer, so it is recorded, not
+        fixed'
+      round: 2
+    R3-1:
+      outcome: fixed
+      reason: Reworded the NewLinkController.java responsibility in implementation.md#Module & File Layout
+        from 'Narrow request body and command construction' to 'Keep LinkRequest components for body deserialization;
+        narrow command construction', aligning the file plan with the already-correct RQ-030, T-O1-1 and
+        specifications.md#url-only-flow; requirements.md RQ-030 needed no change.
+      round: 3
+    R4A-1:
+      known_clarification: true
+      outcome: deferred
+      reason: 'known clarification: the round had no blocker, so it is recorded, not fixed'
+      round: 4
+    R4A-2:
+      known_clarification: true
+      outcome: deferred
+      reason: 'known clarification: the round had no blocker, so it is recorded, not fixed'
+      round: 4
+  dev_rules_sha:
+    java-developer.md: 271befd6eb77e080
+    typescript-developer.md: c936e948b8cf97f8
+  sha: 014d369be70c7ec4
 baseline: 565464e613b96267e9ad1a7726bb5448f3c4d194
-lane: light
+lane: full
 footprint:
   assumes:
   - RQ-031

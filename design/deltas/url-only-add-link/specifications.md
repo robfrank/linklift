@@ -2,7 +2,7 @@
 
 ## URL-only add flow {#url-only-flow}
 
-`NewLinkController` keeps its Javalin `bodyValidator` check on `url` but narrows its request record to the single `url` component and builds the command from that value alone (RQ-030). `NewLinkCommand` narrows to `(url, userId)`; the three-argument compatibility constructor goes away because the controller is its only production caller and the sole other caller is a test that moves with it. `NewLinkService` keeps URL validation, the ownership check and the `LinkCreatedEvent` publication before it returns, but constructs the new `Link` with null `title` and null `description` (RQ-030).
+`NewLinkController` keeps its Javalin `bodyValidator` check on `url`. It keeps the `LinkRequest` record's `title` and `description` components so the default JavalinJackson mapper (no mapper override is declared in this repo) deserializes a body that still carries them to a 201, but it builds `NewLinkCommand` from `url` alone and copies neither value onto the Link (RQ-030, `T-O1-1`). `NewLinkCommand` narrows to `(url, userId)`; the three-argument compatibility constructor goes away because the controller is its only production caller and the sole other caller is a test that moves with it. `NewLinkService` keeps URL validation, the ownership check and the `LinkCreatedEvent` publication before it returns, but constructs the new `Link` with null `title` and null `description` (RQ-030).
 
 ## Write-back mechanism {#write-back}
 
@@ -14,7 +14,9 @@ Title comes from the `title` value on the already-built `ExtractedMetadata`; des
 
 ## Error and timing behavior {#error-timing}
 
-The write-back sits on the HTTP client's completion continuation, after content is saved and before no response — the 201 was already sent by the request thread (RQ-030, RQ-UOAL-001). A download that reaches `handleDownloadFailure` skips the write-back entirely and keeps the RQ-058 failure event and FAILED Content path. A refresh takes the `false` branch and never calls `updateLink` for metadata. The webapp narrows `FormData` to `{url}`, `AddLinkPage.handleSubmit` to `{url: string}` and `CreateLinkDTO` to `Pick<Link, "url">`; `ApiLinkRepository`, `AddLinkUseCase` and `linkSlice` already accept `CreateLinkDTO` and need no signature edit (RQ-561, RQ-562). The commented-out list re-fetch and the mount-time list load stay as they are; the user reloads to see extracted metadata (RQ-562, RQ-563).
+The write-back sits on the HTTP client's completion continuation, after content is saved and before no response — the 201 was already sent by the request thread (RQ-030, RQ-UOAL-001). A download that reaches `handleDownloadFailure` skips the write-back entirely and keeps the RQ-058 failure event and FAILED Content path. A refresh takes the `false` branch and never calls `updateLink` for metadata. The webapp narrows `FormData` to `{url}`, `AddLinkPage.handleSubmit` to `{url: string}` and `CreateLinkDTO` to `Pick<Link, "url">`; `ApiLinkRepository`, `ILinkRepository`, `AddLinkUseCase` and `linkSlice` already accept `CreateLinkDTO` and need no signature edit (RQ-561, RQ-562).
+
+This delta's footprint cannot cross into the `webapp/design/` root, so the override is carried by a companion change there: a companion `modify` on baseline RQ-561 (the `URL`, `Title` and `Description` fields) and RQ-562 (the `{url, title, description}` body), using the replacement text held in this delta's `## Modified` requirements (RQ-561, RQ-562); the same behaviour is stated here as added requirements RQ-UOAL-002/RQ-UOAL-003 gated by `T-O1-2`/`T-O1-3`. The commented-out list re-fetch and the mount-time list load stay as they are; the user reloads to see extracted metadata (RQ-562, RQ-563).
 
 ## New surface
 
@@ -27,4 +29,4 @@ The write-back sits on the HTTP client's completion continuation, after content 
 - `DownloadContentService` receives `ContentDownloaderPort`, `ContentExtractorPort`, `ContentSummarizerPort`, `SaveContentPort`, `LoadLinksPort`, `SaveLinkPort`, `UpdateLinkPort`, `EmbeddingGenerator`, `DomainEventPublisher` and `ExecutorService` as constructor initialisation parameters; tests replace the downloader, extractor, summarizer, saver, loader and updater with fakes and capture `updateLink` arguments.
 - `NewLinkController` receives `NewLinkUseCase` as a constructor initialisation parameter; the loopback Javalin test supplies a fake and captures the `NewLinkCommand`.
 - The webapp form test intercepts `PUT /api/v1/link` with an MSW handler and reads the captured request body.
-- No webapp test currently imports or renders the `AddLink` form component, so its tests are new files. <!-- env: ENV-003 -->
+- The existing `webapp/src/__tests__/App.test.js` renders the `/add` page and asserts the URL field, so it is in the form change's blast radius (RQ-561, RQ-562). No test imports the `AddLink` component by name, so its dedicated form tests are new files. <!-- env: ENV-003 -->

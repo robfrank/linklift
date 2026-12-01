@@ -13,7 +13,7 @@
   probe: probes/ENV-002.sh
   cited_by: [RQ-UOAL-001]
 - id: ENV-003
-  claim: No existing webapp test imports or renders the AddLink form component, so its tests are new files.
+  claim: No existing webapp test imports the AddLink component by name, so the dedicated AddLink form tests are new files.
   kind: repo
   status: probe
   runs: auto

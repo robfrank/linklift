@@ -1,4 +1,4 @@
-# probe ENV-001 · 2026-11-30T19:41:09Z · exit 0 · runs auto · sha f31626d331fe
+# probe ENV-001 · 2026-12-01T20:15:09Z · exit 0 · runs auto · sha f31626d331fe
 src/main/java/it/robfrank/linklift/Application.java:51:      linkContentExtractorService.downloadContentAsync(new DownloadContentCommand(event.getLink().id(), event.getLink().url()));
 src/main/java/it/robfrank/linklift/application/domain/service/DownloadContentService.java:74:      downloadContentAsync(new DownloadContentCommand(linkId, link.url()));
 src/main/java/it/robfrank/linklift/application/domain/service/DownloadContentService.java:79:  public void downloadContentAsync(@NonNull DownloadContentCommand command) {

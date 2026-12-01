@@ -1,4 +1,4 @@
-# probe ENV-002 · 2026-11-30T19:41:14Z · exit 0 · runs auto · sha 28808f5b48a2
+# probe ENV-002 · 2026-12-01T20:15:09Z · exit 0 · runs auto · sha 28808f5b48a2
 83:          UPDATE Link SET
 84-          title = ?,
 85-          description = ?,

@@ -309,3 +309,15 @@ effort:
   started: 2026-12-01T23:09:39+00:00
   pre_impl: e972a7a02fde076d04ef52958c98c44f032722d2
 branch: feature/url-only-add-link
+verify_log:
+  - {round: 1, attempt: 1, coverage: 100.0, coverage_scope: null, result: green, at: '2026-12-02T08:16:30+00:00'}
+escaped_defects:
+  - {round: 1, doc: design/deltas/url-only-add-link/specifications.md, severity: breaks-implementation,
+  summary: 'Spec says NewLinkController is the only production caller of NewLinkCommand,
+    but the unwired legacy LinksController also reads title()/description(); narrowing
+    the command to (url, userId) breaks javac.', what: 'Spec says NewLinkController
+    is the only production caller of NewLinkCommand, but the unwired legacy LinksController
+    also reads title()/description(); narrowing the command to (url, userId) breaks
+    javac.', location: specifications.md#url-only-flow / RQ-030, found_by: './mvnw
+    -q -DskipTests compile test-compile: ''cannot find symbol title()/description()''
+    in LinksController.java', class: environmental, at: '2026-12-02T08:16:30+00:00'}

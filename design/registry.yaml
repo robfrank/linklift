@@ -1,11 +1,2 @@
 generated_against: a02768ec3014d59f0371044f9bb1de61dc201e53
 deltas:
-- id: url-only-add-link
-  title: URL-only add link with extracted metadata
-  priority: medium
-  maturity: applying
-  baseline: 565464e613b96267e9ad1a7726bb5448f3c4d194
-  flag: clean
-  intersecting:
-    assumes: []
-    changes: []

@@ -17,7 +17,7 @@ const AddLinkPage = () => {
     }
   }, [addLinkError, showSnackbar, resetAddLinkError]);
 
-  const handleSubmit = async (data: { url: string; title: string; description: string }) => {
+  const handleSubmit = async (data: { url: string }) => {
     try {
       await addLink(data);
       showSnackbar("Link added successfully!", "success");

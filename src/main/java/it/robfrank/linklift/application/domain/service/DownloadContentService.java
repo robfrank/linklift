@@ -30,6 +30,7 @@ public class DownloadContentService implements DownloadContentUseCase {
 
   private static final int MAX_CONTENT_SIZE = 10 * 1024 * 1024; // 10MB
   private static final int MAX_SUMMARY_LENGTH = 500;
+  private static final int MAX_LINK_DESCRIPTION_LENGTH = 200;
 
   private final ContentDownloaderPort contentDownloader;
   private final SaveContentPort saveContentPort;
@@ -71,12 +72,16 @@ public class DownloadContentService implements DownloadContentUseCase {
     ValidationUtils.requireNotEmpty(linkId, "linkId");
     Link link = loadLinksPort.getLinkById(linkId);
     if (link != null) {
-      downloadContentAsync(new DownloadContentCommand(linkId, link.url()));
+      downloadContentInternal(new DownloadContentCommand(linkId, link.url()), false);
     }
   }
 
   @Override
   public void downloadContentAsync(@NonNull DownloadContentCommand command) {
+    downloadContentInternal(command, true);
+  }
+
+  private void downloadContentInternal(@NonNull DownloadContentCommand command, boolean initialAdd) {
     ValidationUtils.requireNotNull(command, "command");
     ValidationUtils.requireNotEmpty(command.linkId(), "linkId");
     ValidationUtils.requireNotEmpty(command.url(), "url");
@@ -204,6 +209,26 @@ public class DownloadContentService implements DownloadContentUseCase {
             saveContentPort.createHasContentEdge(id, savedContent.id());
             // Publish success event
             eventPublisher.publish(new ContentDownloadCompletedEvent(savedContent));
+
+            // Copy the already-extracted title/description onto the stored Link on the initial
+            // add only; a refresh must never overwrite stored metadata (RQ-UOAL-001). This runs
+            // on the download's completion continuation, after the 201 was answered (RQ-030).
+            if (initialAdd) {
+              String linkTitle = metadata != null ? metadata.title() : null;
+              String linkDescription;
+              if (metadata != null && metadata.description() != null && !metadata.description().isBlank()) {
+                linkDescription = metadata.description();
+              } else {
+                String fallbackText = null;
+                if (metadata != null && metadata.textContent() != null && !metadata.textContent().isBlank()) {
+                  fallbackText = metadata.textContent();
+                } else if (downloadedContent.textContent() != null && !downloadedContent.textContent().isBlank()) {
+                  fallbackText = downloadedContent.textContent();
+                }
+                linkDescription = fallbackText == null ? null : fallbackText.substring(0, Math.min(fallbackText.length(), MAX_LINK_DESCRIPTION_LENGTH));
+              }
+              writeBackMetadata(id, linkTitle, linkDescription);
+            }
           } else {
             logger.warn("Saved content was null for link: {}. Cannot create edge or publish completion event.", id);
           }
@@ -254,6 +279,27 @@ public class DownloadContentService implements DownloadContentUseCase {
         return null;
       }
     }
+  }
+
+  private void writeBackMetadata(String linkId, String title, String description) {
+    Link existingLink = loadLinksPort.getLinkById(linkId);
+    if (existingLink == null) {
+      logger.warn("Cannot write back metadata: no link found for id: {}", linkId);
+      return;
+    }
+    Link updatedLink = new Link(
+      existingLink.id(),
+      existingLink.url(),
+      title,
+      description,
+      existingLink.extractedAt(),
+      existingLink.contentType(),
+      existingLink.extractedUrls(),
+      existingLink.readStatus(),
+      existingLink.archived(),
+      existingLink.favorited()
+    );
+    updateLinkPort.updateLink(updatedLink);
   }
 
   private void handleDownloadFailure(@NonNull DownloadContentCommand command, @NonNull Throwable throwable) {

@@ -23,8 +23,9 @@ public class NewLinkController {
     // Parse and validate the request body
     var requestBody = ctx.bodyValidator(LinkRequest.class).check(request -> isNotEmpty(request.url()), "Url cannot be empty").get();
 
-    // Create command with user context
-    NewLinkCommand linkCommand = new NewLinkCommand(requestBody.url(), requestBody.title(), requestBody.description(), currentUserId);
+    // Create command with user context — title/description are intentionally not carried forward:
+    // the extracts fill them in after the initial download (RQ-030, RQ-UOAL-001).
+    NewLinkCommand linkCommand = new NewLinkCommand(requestBody.url(), currentUserId);
 
     Link saved = newLinkUseCase.newLink(linkCommand);
 

@@ -16,12 +16,7 @@ public class LinksController {
   }
 
   public void processLink(Context ctx) {
-    NewLinkCommand linkCommand = ctx
-      .bodyValidator(NewLinkCommand.class)
-      .check(command -> isNotEmpty(command.url()), "Url cannot be empty")
-      .check(command -> isNotEmpty(command.title()), "Title cannot be empty")
-      .check(command -> isNotEmpty(command.description()), "Description cannot be empty")
-      .get();
+    NewLinkCommand linkCommand = ctx.bodyValidator(NewLinkCommand.class).check(command -> isNotEmpty(command.url()), "Url cannot be empty").get();
 
     Link saved = newLinkUseCase.newLink(linkCommand);
 

@@ -50,18 +50,7 @@ public class NewLinkService implements NewLinkUseCase {
 
     var id = UUID.randomUUID().toString();
 
-    Link link = new Link(
-      id,
-      newLinkCommand.url(),
-      newLinkCommand.title(),
-      newLinkCommand.description(),
-      LocalDateTime.now(),
-      "text/html",
-      List.of(),
-      ReadStatus.UNREAD,
-      false,
-      false
-    );
+    Link link = new Link(id, newLinkCommand.url(), null, null, LocalDateTime.now(), "text/html", List.of(), ReadStatus.UNREAD, false, false);
 
     var savedLink = linkPersistenceAdapter.saveLinkForUser(link, newLinkCommand.userId());
 

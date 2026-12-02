@@ -3,11 +3,8 @@ package it.robfrank.linklift.application.port.in;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
-public record NewLinkCommand(@NonNull String url, @Nullable String title, @Nullable String description, @Nullable String userId) {
-  /**
-   * Creates a NewLinkCommand without user context (for backward compatibility).
-   */
-  public NewLinkCommand(@NonNull String url, @Nullable String title, @Nullable String description) {
-    this(url, title, description, null);
-  }
-}
+/**
+ * Command for adding a link. Title and description are intentionally absent: they are
+ * filled in from extracted metadata after the initial background download (RQ-030, RQ-UOAL-001).
+ */
+public record NewLinkCommand(@NonNull String url, @Nullable String userId) {}

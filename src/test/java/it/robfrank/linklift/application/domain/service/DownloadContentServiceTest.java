@@ -2,6 +2,7 @@ package it.robfrank.linklift.application.domain.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
@@ -13,15 +14,20 @@ import it.robfrank.linklift.application.domain.exception.ContentDownloadExceptio
 import it.robfrank.linklift.application.domain.exception.ValidationException;
 import it.robfrank.linklift.application.domain.model.Content;
 import it.robfrank.linklift.application.domain.model.DownloadStatus;
+import it.robfrank.linklift.application.domain.model.Link;
+import it.robfrank.linklift.application.domain.model.ReadStatus;
 import it.robfrank.linklift.application.port.in.DownloadContentCommand;
 import it.robfrank.linklift.application.port.out.*;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -405,5 +411,253 @@ class DownloadContentServiceTest {
       .hasMessageContaining("linkId cannot be empty");
 
     verify(loadLinksPort, never()).getLinkById(any());
+  }
+
+  @Test
+  void t_o2_1_shouldWriteBackExtractedTitleOnInitialAdd() {
+    DownloadContentCommand command = new DownloadContentCommand("link-123", "https://example.com");
+    ContentDownloaderPort.DownloadedContent downloadedContent = new ContentDownloaderPort.DownloadedContent(
+      "<html><body>Text</body></html>",
+      "Downloaded text",
+      "text/html",
+      1024
+    );
+    Link existingLink = new Link("link-123", "https://example.com", null, null, LocalDateTime.now(), "text/html", List.of(), ReadStatus.UNREAD, false, false);
+
+    when(contentDownloader.downloadContent("https://example.com")).thenReturn(CompletableFuture.completedFuture(downloadedContent));
+    when(saveContentPort.saveContent(any(Content.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(loadLinksPort.getLinkById("link-123")).thenReturn(existingLink);
+    when(contentExtractorPort.extractMetadata(any(), any())).thenReturn(
+      new ContentExtractorPort.ExtractedMetadata("Extracted Title", "Meta Desc", "Author", "2023-01-01", "img", "main", "metadata text", List.of())
+    );
+
+    downloadContentService.downloadContentAsync(command);
+
+    ArgumentCaptor<Link> linkCaptor = ArgumentCaptor.forClass(Link.class);
+    verify(updateLinkPort).updateLink(linkCaptor.capture());
+    assertThat(linkCaptor.getValue().title()).isEqualTo("Extracted Title");
+    assertThat(linkCaptor.getValue().description()).isEqualTo("Meta Desc");
+    assertThat(linkCaptor.getValue().url()).isEqualTo("https://example.com");
+  }
+
+  @Test
+  void t_o2_1_shouldWriteBackNullTitleWhenExtractionThrows() {
+    DownloadContentCommand command = new DownloadContentCommand("link-123", "https://example.com");
+    ContentDownloaderPort.DownloadedContent downloadedContent = new ContentDownloaderPort.DownloadedContent(
+      "<html><body>Text</body></html>",
+      "Downloaded text",
+      "text/html",
+      1024
+    );
+    Link existingLink = new Link("link-123", "https://example.com", null, null, LocalDateTime.now(), "text/html", List.of(), ReadStatus.UNREAD, false, false);
+
+    when(contentDownloader.downloadContent("https://example.com")).thenReturn(CompletableFuture.completedFuture(downloadedContent));
+    when(saveContentPort.saveContent(any(Content.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(loadLinksPort.getLinkById("link-123")).thenReturn(existingLink);
+    when(contentExtractorPort.extractMetadata(any(), any())).thenThrow(new RuntimeException("extraction failed"));
+
+    downloadContentService.downloadContentAsync(command);
+
+    ArgumentCaptor<Link> linkCaptor = ArgumentCaptor.forClass(Link.class);
+    verify(updateLinkPort).updateLink(linkCaptor.capture());
+    assertThat(linkCaptor.getValue().title()).isNull();
+    // With no metadata text, the description falls back to the downloaded text.
+    assertThat(linkCaptor.getValue().description()).isEqualTo("Downloaded text");
+  }
+
+  @Test
+  void t_o2_2_shouldUseMetaDescriptionWhenPresent() {
+    DownloadContentCommand command = new DownloadContentCommand("link-123", "https://example.com");
+    ContentDownloaderPort.DownloadedContent downloadedContent = new ContentDownloaderPort.DownloadedContent(
+      "<html><body>Text</body></html>",
+      "Downloaded text",
+      "text/html",
+      1024
+    );
+    Link existingLink = new Link("link-123", "https://example.com", null, null, LocalDateTime.now(), "text/html", List.of(), ReadStatus.UNREAD, false, false);
+
+    when(contentDownloader.downloadContent("https://example.com")).thenReturn(CompletableFuture.completedFuture(downloadedContent));
+    when(saveContentPort.saveContent(any(Content.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(loadLinksPort.getLinkById("link-123")).thenReturn(existingLink);
+    when(contentExtractorPort.extractMetadata(any(), any())).thenReturn(
+      new ContentExtractorPort.ExtractedMetadata("Title", "  Meta description  ", "Author", "2023-01-01", "img", "main", "x".repeat(300), List.of())
+    );
+
+    downloadContentService.downloadContentAsync(command);
+
+    ArgumentCaptor<Link> linkCaptor = ArgumentCaptor.forClass(Link.class);
+    verify(updateLinkPort).updateLink(linkCaptor.capture());
+    assertThat(linkCaptor.getValue().description()).isEqualTo("  Meta description  ");
+  }
+
+  @Test
+  void t_o2_2_shouldTruncateMetadataTextContentToFirst200Chars() {
+    DownloadContentCommand command = new DownloadContentCommand("link-123", "https://example.com");
+    String longText = "a".repeat(250);
+    ContentDownloaderPort.DownloadedContent downloadedContent = new ContentDownloaderPort.DownloadedContent(
+      "<html><body>Text</body></html>",
+      "downloaded fallback",
+      "text/html",
+      1024
+    );
+    Link existingLink = new Link("link-123", "https://example.com", null, null, LocalDateTime.now(), "text/html", List.of(), ReadStatus.UNREAD, false, false);
+
+    when(contentDownloader.downloadContent("https://example.com")).thenReturn(CompletableFuture.completedFuture(downloadedContent));
+    when(saveContentPort.saveContent(any(Content.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(loadLinksPort.getLinkById("link-123")).thenReturn(existingLink);
+    when(contentExtractorPort.extractMetadata(any(), any())).thenReturn(
+      new ContentExtractorPort.ExtractedMetadata("Title", "   ", "Author", "2023-01-01", "img", "main", longText, List.of())
+    );
+
+    downloadContentService.downloadContentAsync(command);
+
+    ArgumentCaptor<Link> linkCaptor = ArgumentCaptor.forClass(Link.class);
+    verify(updateLinkPort).updateLink(linkCaptor.capture());
+    assertThat(linkCaptor.getValue().description()).isEqualTo("a".repeat(200));
+  }
+
+  @Test
+  void t_o2_2_shouldFallBackToDownloadedTextWhenMetadataTextIsBlank() {
+    DownloadContentCommand command = new DownloadContentCommand("link-123", "https://example.com");
+    String downloadedText = "b".repeat(250);
+    ContentDownloaderPort.DownloadedContent downloadedContent = new ContentDownloaderPort.DownloadedContent(
+      "<html><body>Text</body></html>",
+      downloadedText,
+      "text/html",
+      1024
+    );
+    Link existingLink = new Link("link-123", "https://example.com", null, null, LocalDateTime.now(), "text/html", List.of(), ReadStatus.UNREAD, false, false);
+
+    when(contentDownloader.downloadContent("https://example.com")).thenReturn(CompletableFuture.completedFuture(downloadedContent));
+    when(saveContentPort.saveContent(any(Content.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(loadLinksPort.getLinkById("link-123")).thenReturn(existingLink);
+    when(contentExtractorPort.extractMetadata(any(), any())).thenReturn(
+      new ContentExtractorPort.ExtractedMetadata("Title", null, "Author", "2023-01-01", "img", "main", "   ", List.of())
+    );
+
+    downloadContentService.downloadContentAsync(command);
+
+    ArgumentCaptor<Link> linkCaptor = ArgumentCaptor.forClass(Link.class);
+    verify(updateLinkPort).updateLink(linkCaptor.capture());
+    assertThat(linkCaptor.getValue().description()).isEqualTo("b".repeat(200));
+  }
+
+  @Test
+  void t_o2_3_shouldKeepContentOwnExtractedFieldsAndSummary() {
+    DownloadContentCommand command = new DownloadContentCommand("link-123", "https://example.com");
+    ContentDownloaderPort.DownloadedContent downloadedContent = new ContentDownloaderPort.DownloadedContent(
+      "<html><body>Text</body></html>",
+      "Downloaded text",
+      "text/html",
+      1024
+    );
+    Link existingLink = new Link("link-123", "https://example.com", null, null, LocalDateTime.now(), "text/html", List.of(), ReadStatus.UNREAD, false, false);
+
+    when(contentDownloader.downloadContent("https://example.com")).thenReturn(CompletableFuture.completedFuture(downloadedContent));
+    when(saveContentPort.saveContent(any(Content.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(loadLinksPort.getLinkById("link-123")).thenReturn(existingLink);
+
+    downloadContentService.downloadContentAsync(command);
+
+    ArgumentCaptor<Content> contentCaptor = ArgumentCaptor.forClass(Content.class);
+    verify(saveContentPort).saveContent(contentCaptor.capture());
+    Content savedContent = contentCaptor.getValue();
+    assertThat(savedContent.extractedTitle()).isEqualTo("Test Title");
+    assertThat(savedContent.extractedDescription()).isEqualTo("Test Desc");
+    assertThat(savedContent.summary()).isEqualTo("Test Summary");
+  }
+
+  @Test
+  void t_o2_4_shouldWriteBackEvenWhenExtractedUrlsAreEmpty() {
+    DownloadContentCommand command = new DownloadContentCommand("link-123", "https://example.com");
+    ContentDownloaderPort.DownloadedContent downloadedContent = new ContentDownloaderPort.DownloadedContent(
+      "<html><body>Text</body></html>",
+      "Downloaded text",
+      "text/html",
+      1024
+    );
+    Link existingLink = new Link("link-123", "https://example.com", null, null, LocalDateTime.now(), "text/html", List.of(), ReadStatus.UNREAD, false, false);
+
+    when(contentDownloader.downloadContent("https://example.com")).thenReturn(CompletableFuture.completedFuture(downloadedContent));
+    when(saveContentPort.saveContent(any(Content.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(loadLinksPort.getLinkById("link-123")).thenReturn(existingLink);
+    when(contentExtractorPort.extractMetadata(any(), any())).thenReturn(
+      new ContentExtractorPort.ExtractedMetadata("Title", "Desc", "Author", "2023-01-01", "img", "main", "text", List.of())
+    );
+
+    downloadContentService.downloadContentAsync(command);
+
+    // Empty extracted-URL list: the linksTo step is skipped but metadata is still written back.
+    verify(updateLinkPort).updateLink(any(Link.class));
+    verify(saveLinkPort, never()).syncLinkConnections(any(Link.class));
+  }
+
+  @Test
+  void t_o2_6_failedDownloadWritesNothingBack() {
+    DownloadContentCommand command = new DownloadContentCommand("link-123", "https://example.com");
+
+    when(contentDownloader.downloadContent("https://example.com")).thenReturn(CompletableFuture.failedFuture(new ContentDownloadException("Download failed")));
+    when(saveContentPort.saveContent(any(Content.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    downloadContentService.downloadContentAsync(command);
+
+    await().atMost(6, TimeUnit.SECONDS).untilAsserted(() -> verify(eventPublisher, atLeastOnce()).publish(any(ContentDownloadFailedEvent.class)));
+    ArgumentCaptor<Content> contentCaptor = ArgumentCaptor.forClass(Content.class);
+    verify(saveContentPort).saveContent(contentCaptor.capture());
+    assertThat(contentCaptor.getValue().status()).isEqualTo(DownloadStatus.FAILED);
+    verify(updateLinkPort, never()).updateLink(any(Link.class));
+  }
+
+  @Test
+  void t_o3_1_shouldWriteBackAfterContentSavedOnInitialAdd() {
+    DownloadContentCommand command = new DownloadContentCommand("link-123", "https://example.com");
+    ContentDownloaderPort.DownloadedContent downloadedContent = new ContentDownloaderPort.DownloadedContent(
+      "<html><body>Text</body></html>",
+      "Downloaded text",
+      "text/html",
+      1024
+    );
+    Link existingLink = new Link("link-123", "https://example.com", null, null, LocalDateTime.now(), "text/html", List.of(), ReadStatus.UNREAD, false, false);
+
+    when(contentDownloader.downloadContent("https://example.com")).thenReturn(CompletableFuture.completedFuture(downloadedContent));
+    when(saveContentPort.saveContent(any(Content.class))).thenAnswer(invocation -> invocation.getArgument(0));
+    when(loadLinksPort.getLinkById("link-123")).thenReturn(existingLink);
+
+    downloadContentService.downloadContentAsync(command);
+
+    InOrder inOrder = inOrder(saveContentPort, updateLinkPort);
+    inOrder.verify(saveContentPort).saveContent(any(Content.class));
+    inOrder.verify(updateLinkPort).updateLink(any(Link.class));
+  }
+
+  @Test
+  void t_o3_1_refreshShouldNeverWriteBackMetadata() {
+    Link existingLink = new Link(
+      "link-123",
+      "https://example.com",
+      "Stored Title",
+      "Stored Description",
+      LocalDateTime.now(),
+      "text/html",
+      List.of(),
+      ReadStatus.UNREAD,
+      false,
+      false
+    );
+    ContentDownloaderPort.DownloadedContent downloadedContent = new ContentDownloaderPort.DownloadedContent(
+      "<html><body>Text</body></html>",
+      "Downloaded text",
+      "text/html",
+      1024
+    );
+
+    when(loadLinksPort.getLinkById("link-123")).thenReturn(existingLink);
+    when(contentDownloader.downloadContent("https://example.com")).thenReturn(CompletableFuture.completedFuture(downloadedContent));
+    when(saveContentPort.saveContent(any(Content.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+    downloadContentService.refreshContent("link-123");
+
+    verify(updateLinkPort, never()).updateLink(any(Link.class));
+    verify(saveContentPort).saveContent(any(Content.class));
   }
 }

@@ -47,22 +47,11 @@ class NewLinkServiceTest {
   }
 
   @Test
-  void newLink_shouldCreateLinkWithCorrectData() {
-    // Arrange
-    NewLinkCommand command = new NewLinkCommand("https://example.com", "Example Title", "Example Description", "user-123");
+  void t_o1_1_newLink_shouldPersistNullTitleAndDescription() {
+    // Arrange — the command carries only url and userId; metadata is filled in after download.
+    NewLinkCommand command = new NewLinkCommand("https://example.com", "user-123");
 
-    Link expectedLink = new Link(
-      "test-id",
-      "https://example.com",
-      "Example Title",
-      "Example Description",
-      LocalDateTime.now(),
-      "text/html",
-      List.of(),
-      ReadStatus.UNREAD,
-      false,
-      false
-    );
+    Link expectedLink = new Link("test-id", "https://example.com", null, null, LocalDateTime.now(), "text/html", List.of(), ReadStatus.UNREAD, false, false);
 
     when(linkPersistenceAdapter.saveLinkForUser(any(Link.class), eq("user-123"))).thenReturn(expectedLink);
     // Act
@@ -71,18 +60,18 @@ class NewLinkServiceTest {
     // Assert
     assertThat(result).isNotNull();
     assertThat(result.url()).isEqualTo(command.url());
-    assertThat(result.title()).isEqualTo(command.title());
-    assertThat(result.description()).isEqualTo(command.description());
+    assertThat(result.title()).isNull();
+    assertThat(result.description()).isNull();
 
-    // Verify link was saved with correct data
+    // Verify link was saved with null title/description
     ArgumentCaptor<Link> linkCaptor = ArgumentCaptor.forClass(Link.class);
     verify(linkPersistenceAdapter, times(1)).saveLinkForUser(linkCaptor.capture(), eq("user-123"));
 
     Link capturedLink = linkCaptor.getValue();
     assertThat(capturedLink.id()).isNotNull();
     assertThat(capturedLink.url()).isEqualTo(command.url());
-    assertThat(capturedLink.title()).isEqualTo(command.title());
-    assertThat(capturedLink.description()).isEqualTo(command.description());
+    assertThat(capturedLink.title()).isNull();
+    assertThat(capturedLink.description()).isNull();
     assertThat(capturedLink.contentType()).isEqualTo("text/html");
 
     // Verify async content download was triggered

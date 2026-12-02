@@ -35,6 +35,10 @@ The gate recorded these clarifications instead of running a fix pass for them: t
 
 <!-- known-clarifications:end -->
 
+## Intent compliance
+
+- not computed: rule java-developer, typescript-developer: no known report flag for its test command (known: pytest, python -m unittest, swift test, go test, vitest, jest, dotnet test); declared test entry point `test`: no known report flag
+
 ## Notes
 - 2026-11-30 · author — Call made on your behalf: used RQ-UOAL-001 for the added write-back requirement instead of the intent's proposed RQ-502, because the gate assigns new ids in the UOAL namespace and RQ-502 already names a protected-paths requirement in webapp/design/requirements.md.
 - 2026-11-30 · author — Call made on your behalf: placed the metadata write-back as a separate step after saveContent behind an initialAdd flag rather than extending the existing step-5 in-memory update, so a page with no extracted URLs still gets metadata and refresh (RQ-060) cannot overwrite it.
@@ -42,3 +46,11 @@ The gate recorded these clarifications instead of running a fix pass for them: t
 - 2026-11-30 · author — Call made on your behalf: expressed the /add form and submission promises as added requirements RQ-UOAL-002 and RQ-UOAL-003 instead of modifying baseline RQ-561/RQ-562, because those ids live in the sibling webapp/design root and a modify from this design root cannot fold.
 - 2026-11-30 · author — Call made on your behalf: declared RQ-031/RQ-032/RQ-033/RQ-055/RQ-058/RQ-060 as read-only Assumes because covered routes rely on those behaviours staying as they are.
 - 2026-12-01 · gate — review: 4 round(s), lane full — blockers in round(s) 1, 2, 3 — 1 finding(s) were damage from a fix pass.
+- 2026-12-02 · round 01 conductor — Owner-run gates, not used as pass/fail gates: java-developer / lint (design/rule-overrides.yaml) and typescript-developer / type-check (webapp/design/rule-overrides.yaml).
+- 2026-12-02 · round 01 conductor — tsc observed diagnostically only: ~100 pre-existing errors in untouched files; no new production type error. New .tsx tests import @jest/globals; jest-dom matchers lack type augmentation — follow-up delta.
+- 2026-12-02 · round 01 conductor — Beyond the file plan: modified legacy LinksController.java to drop title()/description() checks and added LinksControllerTest.java, because javac otherwise fails (escaped gap).
+- 2026-12-02 · round 01 conductor — Webapp submission tests use jest.spyOn(api, put/get) instead of MSW: MSW 3.0.8 is ESM-only and cannot be required by CommonJS Jest 30. Exact {url} body, 409 mapping, notifications and disabled states still asserted; enabling MSW under Jest needs its own delta.
+- 2026-12-02 · round 01 conductor — Added noValidate to the AddLink form so app-level URL validation messages surface instead of native input[type=url] validation.
+- 2026-12-02 · round 01 conductor — App.test.js already asserts /add renders Add New Link and the URL field; it passes unchanged, no edit needed.
+- 2026-12-02 · round 01 conductor — webapp/src/domain/models/Link.ts is type-only CreateLinkDTO narrowing with zero covered lines; exempt per T-C2-1 and gated by T-O1-3's exact request-body assertion.
+- 2026-12-02 · round 01 conductor — Pre-existing Thread.sleep calls remain in untouched baseline DownloadContentServiceTest; new write-back tests use completed futures and Awaitility. Pre-commit hook passed.

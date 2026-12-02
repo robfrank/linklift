@@ -1,7 +1,20 @@
 id: url-only-add-link
 title: URL-only add link with extracted metadata
 priority: medium
-maturity: golden
+maturity: applying
+applying:
+  date: '2026-12-02'
+  rounds: 1
+  closed_at: '2026-12-01T23:11:37Z'
+  apply_review_path: unchanged-since-golden
+  review_record:
+    findings: {}
+    intent_findings: []
+    intent:
+      top: 0df80641b87edabf
+      amendments: 0
+      amendments_sha: e3b0c44298fc1c14
+  sha: 014d369be70c7ec4
 review:
   rounds: 4
   lane: full
@@ -292,3 +305,20 @@ authoring:
     verified: true
     model: opencode/hy4-flash-free#default
     label: author delta
+effort:
+  started: 2026-12-01T23:09:39+00:00
+  pre_impl: e972a7a02fde076d04ef52958c98c44f032722d2
+branch: feature/url-only-add-link
+escaped_defects:
+  - {round: 1, doc: design/deltas/url-only-add-link/specifications.md, severity: breaks-implementation,
+  summary: 'Spec says NewLinkController is the only production caller of NewLinkCommand,
+    but the unwired legacy LinksController also reads title()/description(); narrowing
+    the command to (url, userId) breaks javac.', what: 'Spec says NewLinkController
+    is the only production caller of NewLinkCommand, but the unwired legacy LinksController
+    also reads title()/description(); narrowing the command to (url, userId) breaks
+    javac.', location: specifications.md#url-only-flow / RQ-030, found_by: './mvnw
+    -q -DskipTests compile test-compile: ''cannot find symbol title()/description()''
+    in LinksController.java', class: environmental, at: '2026-12-02T08:16:30+00:00'}
+verify_log:
+  - {round: 1, attempt: 1, coverage: 100.0, coverage_scope: null, result: green, at: '2026-12-02T08:16:30+00:00'}
+  - {round: 1, attempt: 2, coverage: 100.0, coverage_scope: null, result: green, at: '2026-12-02T08:22:50+00:00'}

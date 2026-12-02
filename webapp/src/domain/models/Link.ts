@@ -11,7 +11,7 @@ export interface Link {
   favorited: boolean;
 }
 
-export type CreateLinkDTO = Omit<Link, "id" | "readStatus" | "archived" | "favorited">;
+export type CreateLinkDTO = Pick<Link, "url">;
 
 export interface UpdateLinkStatusDTO {
   readStatus?: ReadStatus;

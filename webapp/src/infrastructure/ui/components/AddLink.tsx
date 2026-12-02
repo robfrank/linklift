@@ -3,8 +3,6 @@ import { Container, Typography, Paper, Box, TextField, Button, CircularProgress 
 
 interface FormData {
   url: string;
-  title: string;
-  description: string;
 }
 
 interface AddLinkProps {
@@ -15,9 +13,7 @@ interface AddLinkProps {
 
 export const AddLink: React.FC<AddLinkProps> = ({ onSubmit, onCancel, loading }) => {
   const [formData, setFormData] = useState<FormData>({
-    url: "",
-    title: "",
-    description: ""
+    url: ""
   });
   const [errors, setErrors] = useState<Partial<FormData>>({});
 
@@ -68,10 +64,10 @@ export const AddLink: React.FC<AddLinkProps> = ({ onSubmit, onCancel, loading })
             Add New Link
           </Typography>
           <Typography variant="body2" color="text.secondary" paragraph>
-            Add a new link to your collection. Make sure to provide a descriptive title and description.
+            Add a new link to your collection.
           </Typography>
 
-          <form onSubmit={handleSubmit}>
+          <form onSubmit={handleSubmit} noValidate>
             <TextField
               fullWidth
               margin="normal"
@@ -83,34 +79,6 @@ export const AddLink: React.FC<AddLinkProps> = ({ onSubmit, onCancel, loading })
               error={!!errors.url}
               helperText={errors.url || "Enter the full URL including https://"}
               placeholder="https://example.com"
-              disabled={loading}
-            />
-
-            <TextField
-              fullWidth
-              margin="normal"
-              label="Title"
-              name="title"
-              value={formData.title}
-              onChange={handleChange}
-              error={!!errors.title}
-              helperText={errors.title || "A short, descriptive title for the link"}
-              placeholder="Website Title"
-              disabled={loading}
-            />
-
-            <TextField
-              fullWidth
-              margin="normal"
-              label="Description"
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              error={!!errors.description}
-              helperText={errors.description || "Brief description of what this link is about"}
-              placeholder="A brief description of the website content"
-              multiline
-              rows={3}
               disabled={loading}
             />
 

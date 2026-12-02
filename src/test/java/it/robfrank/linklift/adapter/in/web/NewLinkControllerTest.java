@@ -12,6 +12,7 @@ import it.robfrank.linklift.adapter.in.web.error.GlobalExceptionHandler;
 import it.robfrank.linklift.application.domain.exception.LinkAlreadyExistsException;
 import it.robfrank.linklift.application.domain.model.Link;
 import it.robfrank.linklift.application.domain.model.ReadStatus;
+import it.robfrank.linklift.application.domain.model.SecurityContext;
 import it.robfrank.linklift.application.port.in.NewLinkCommand;
 import it.robfrank.linklift.application.port.in.NewLinkUseCase;
 import java.time.LocalDateTime;
@@ -71,7 +72,7 @@ class NewLinkControllerTest {
     Javalin app = Javalin.create(cfg -> {
       GlobalExceptionHandler.configure(cfg.routes);
       cfg.routes.before(ctx -> {
-        var securityContext = new it.robfrank.linklift.application.domain.model.SecurityContext(
+        var securityContext = new SecurityContext(
           "user-123",
           "testuser",
           "test@example.com",

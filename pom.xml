@@ -23,7 +23,7 @@
         <javalin.version>7.3.0</javalin.version>
         <arcadedb.version>26.11.1</arcadedb.version>
         <testcontainers.version>2.0.5</testcontainers.version>
-        <awaitility.version>4.3.0</awaitility.version>
+        <awaitility.version>4.4.0</awaitility.version>
         <commons-lang3.version>3.22.0</commons-lang3.version>
         <mockito-core.version>5.25.0</mockito-core.version>
         <json-unit-assertj.version>6.4.1</json-unit-assertj.version>

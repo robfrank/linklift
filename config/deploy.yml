@@ -42,7 +42,7 @@ ssh:
 accessories:
   arcadedb:
     # arcadedb-headless has no 26.11.1 release; the full image does (LSM_VECTOR needs it)
-    image: arcadedata/arcadedb:26.11.1@sha256:22a049898f34f01c256b56a1ba95fb01d32e5e14755d3c4367415c8e55ae5035
+    image: arcadedata/arcadedb:26.12.1@sha256:2356c943487b452e83413c251dc8e8fa8e2c1222243f01f4950360a40158fe6e
     host: <%= ENV["HOST_IP"] %>
     volumes:
       - /home/player/linklift/config:/home/arcadedb/config
@@ -53,7 +53,7 @@ accessories:
         JAVA_OPTS: "-Darcadedb.server.plugins=Postgres:com.arcadedb.postgres.PostgresProtocolPlugin -Darcadedb.server.mode=production"
 
   ollama:
-    image: ollama/ollama:0.40.16@sha256:a372a1c0d1e15b68e9521189785c3ca17795c26c2356f8b1b10122cfb59ed0d7
+    image: ollama/ollama:0.40.25@sha256:151985a4d3005beb98698707ed1b55f71b891cf339c8af3e8917e63e52694931
     host: <%= ENV["HOST_IP"] %>
     port: 11434
     volumes:
